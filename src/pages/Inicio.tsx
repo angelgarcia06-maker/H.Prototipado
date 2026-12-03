@@ -1,0 +1,69 @@
+import { useNavigate } from 'react-router-dom'
+import { ChevronRightIcon } from '../components/Icons'
+import type { Solicitud } from '../types'
+import { formatCurrency } from '../utils'
+
+interface Props {
+  solicitudes: Solicitud[]
+}
+
+function statusClass(estado: Solicitud['estado']) {
+  return `status-badge status-${estado.toLowerCase()}`
+}
+
+export default function Inicio({ solicitudes }: Props) {
+  const navigate = useNavigate()
+  const recientes = [...solicitudes]
+    .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime())
+    .slice(0, 3)
+
+  return (
+    <div>
+      <section className="greeting">
+        <h1>Hola, Irving</h1>
+        <p>Bienvenido de vuelta a CajaChica</p>
+      </section>
+
+      <section className="summary-grid" aria-label="Resumen">
+        <article className="summary-card">
+          <p className="summary-label">Saldo disponible</p>
+          <p className="summary-value">{formatCurrency(450)}</p>
+        </article>
+        <article className="summary-card">
+          <p className="summary-label">Gastos del mes</p>
+          <p className="summary-value expense">{formatCurrency(150)}</p>
+        </article>
+      </section>
+
+      <section className="section">
+        <div className="section-header">
+          <h2 className="section-title">Solicitudes recientes</h2>
+          <button type="button" className="link-btn" onClick={() => navigate('/mis-solicitudes')}>
+            Todos mis gastos
+          </button>
+        </div>
+
+        <div className="request-list">
+          {recientes.map((s) => (
+            <article key={s.id} className="request-card">
+              <div className="request-main">
+                <div className="request-top">
+                  <span className="request-category">{s.categoria}</span>
+                  <span className={statusClass(s.estado)}>{s.estado}</span>
+                </div>
+                <p className="request-meta">{s.motivo}</p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <span className="request-amount">{formatCurrency(s.monto)}</span>
+                <ChevronRightIcon className="request-chevron" />
+              </div>
+            </article>
+          ))}
+          {recientes.length === 0 && (
+            <div className="empty-state"><p>No hay solicitudes recientes.</p></div>
+          )}
+        </div>
+      </section>
+    </div>
+  )
+}
