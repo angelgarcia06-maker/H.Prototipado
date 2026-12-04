@@ -1,25 +1,27 @@
 import { useMemo, useState } from 'react'
-import { CATEGORIAS } from '../data/seed'
-import type { EstadoSolicitud, Solicitud } from '../types'
-import { dayKey, formatCurrency, formatDate, formatDayGroup } from '../utils'
-
-interface Props {
-  solicitudes: Solicitud[]
-}
+import { useAppStore } from '../../store'
+import type { EstadoSolicitud } from '../../types'
+import { dayKey, formatCurrency, formatDate, formatDayGroup } from '../../utils'
 
 const ESTADOS: EstadoSolicitud[] = ['Pendiente', 'Aprobado', 'Rechazado']
 
-function statusClass(estado: Solicitud['estado']) {
+function statusClass(estado: string) {
   return `status-badge status-${estado.toLowerCase()}`
 }
 
-export default function MisSolicitudes({ solicitudes }: Props) {
+export default function MisSolicitudes() {
+  const { currentUser, state, categorias } = useAppStore()
   const [categoria, setCategoria] = useState('Todas')
   const [estado, setEstado] = useState<'Todos' | EstadoSolicitud>('Todos')
   const [orden, setOrden] = useState<'recientes' | 'antiguas'>('recientes')
 
+  const mySolicitudes = useMemo(
+    () => state.solicitudes.filter((s) => s.userId === currentUser?.id),
+    [state.solicitudes, currentUser?.id],
+  )
+
   const filtered = useMemo(() => {
-    const items = solicitudes.filter((s) => {
+    const items = mySolicitudes.filter((s) => {
       if (categoria !== 'Todas' && s.categoria !== categoria) return false
       if (estado !== 'Todos' && s.estado !== estado) return false
       return true
@@ -29,10 +31,10 @@ export default function MisSolicitudes({ solicitudes }: Props) {
       return orden === 'recientes' ? diff : -diff
     })
     return items
-  }, [solicitudes, categoria, estado, orden])
+  }, [mySolicitudes, categoria, estado, orden])
 
   const groups = useMemo(() => {
-    const map = new Map<string, { label: string; items: Solicitud[] }>()
+    const map = new Map<string, { label: string; items: typeof filtered }>()
     for (const item of filtered) {
       const key = dayKey(item.fecha)
       const existing = map.get(key)
@@ -59,25 +61,15 @@ export default function MisSolicitudes({ solicitudes }: Props) {
 
         <label className={`filter-chip ${categoria !== 'Todas' ? 'active' : ''}`}>
           <span>Categoría</span>
-          <select
-            className="filter-select"
-            aria-label="Filtrar por categoría"
-            value={categoria}
-            onChange={(e) => setCategoria(e.target.value)}
-          >
+          <select className="filter-select" aria-label="Filtrar por categoría" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
             <option value="Todas">Todas</option>
-            {CATEGORIAS.map((c) => <option key={c} value={c}>{c}</option>)}
+            {categorias.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </label>
 
         <label className={`filter-chip ${estado !== 'Todos' ? 'active' : ''}`}>
           <span>Estado</span>
-          <select
-            className="filter-select"
-            aria-label="Filtrar por estado"
-            value={estado}
-            onChange={(e) => setEstado(e.target.value as 'Todos' | EstadoSolicitud)}
-          >
+          <select className="filter-select" aria-label="Filtrar por estado" value={estado} onChange={(e) => setEstado(e.target.value as 'Todos' | EstadoSolicitud)}>
             <option value="Todos">Todos</option>
             {ESTADOS.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
@@ -85,12 +77,7 @@ export default function MisSolicitudes({ solicitudes }: Props) {
 
         <label className={`filter-chip ${orden !== 'recientes' ? 'active' : ''}`}>
           <span>Fecha</span>
-          <select
-            className="filter-select"
-            aria-label="Ordenar por fecha"
-            value={orden}
-            onChange={(e) => setOrden(e.target.value as 'recientes' | 'antiguas')}
-          >
+          <select className="filter-select" aria-label="Ordenar por fecha" value={orden} onChange={(e) => setOrden(e.target.value as 'recientes' | 'antiguas')}>
             <option value="recientes">Más recientes</option>
             <option value="antiguas">Más antiguas</option>
           </select>
@@ -118,6 +105,11 @@ export default function MisSolicitudes({ solicitudes }: Props) {
                   <span>{formatDate(s.fecha)}</span>
                   <span className={statusClass(s.estado)}>{s.estado}</span>
                 </div>
+                {s.estado === 'Rechazado' && s.motivoRechazo && (
+                  <div className="rejection-reason" role="note">
+                    <strong>Motivo de rechazo:</strong> {s.motivoRechazo}
+                  </div>
+                )}
               </article>
             ))}
           </section>

@@ -1,37 +1,43 @@
 import { useNavigate } from 'react-router-dom'
-import { ChevronRightIcon } from '../components/Icons'
-import type { Solicitud } from '../types'
-import { formatCurrency } from '../utils'
+import { ChevronRightIcon } from '../../components/Icons'
+import { useAppStore } from '../../store'
+import { formatCurrency } from '../../utils'
 
-interface Props {
-  solicitudes: Solicitud[]
-}
-
-function statusClass(estado: Solicitud['estado']) {
+function statusClass(estado: string) {
   return `status-badge status-${estado.toLowerCase()}`
 }
 
-export default function Inicio({ solicitudes }: Props) {
+export default function Inicio() {
   const navigate = useNavigate()
-  const recientes = [...solicitudes]
+  const { currentUser, state } = useAppStore()
+
+  const mySolicitudes = state.solicitudes.filter((s) => s.userId === currentUser?.id)
+  const recientes = [...mySolicitudes]
     .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime())
     .slice(0, 3)
+
+  const gastosMes = mySolicitudes
+    .filter((s) => s.estado === 'Aprobado')
+    .reduce((sum, s) => sum + s.monto, 0)
+  const saldo = Math.max(0, 450 - gastosMes)
+
+  const firstName = currentUser?.name.split(/\s+/)[0] ?? 'Usuario'
 
   return (
     <div>
       <section className="greeting">
-        <h1>Hola, Irving</h1>
+        <h1>Hola, {firstName}</h1>
         <p>Bienvenido de vuelta a CajaChica</p>
       </section>
 
       <section className="summary-grid" aria-label="Resumen">
         <article className="summary-card">
           <p className="summary-label">Saldo disponible</p>
-          <p className="summary-value">{formatCurrency(450)}</p>
+          <p className="summary-value">{formatCurrency(saldo)}</p>
         </article>
         <article className="summary-card">
           <p className="summary-label">Gastos del mes</p>
-          <p className="summary-value expense">{formatCurrency(150)}</p>
+          <p className="summary-value expense">{formatCurrency(gastosMes)}</p>
         </article>
       </section>
 

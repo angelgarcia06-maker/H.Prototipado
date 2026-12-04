@@ -1,13 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CheckCircleIcon, FileIcon, UploadIcon, XIcon } from '../components/Icons'
-import { CATEGORIAS } from '../data/seed'
-import type { Solicitud } from '../types'
-import { formatCurrency } from '../utils'
-
-interface Props {
-  onAdd: (solicitud: Solicitud) => void
-}
+import { CheckCircleIcon, FileIcon, UploadIcon, XIcon } from '../../components/Icons'
+import { useAppStore } from '../../store'
+import { formatCurrency } from '../../utils'
 
 interface FormErrors {
   categoria?: string
@@ -24,8 +19,9 @@ function parseMonto(raw: string): number | null {
   return value
 }
 
-export default function NuevaSolicitud({ onAdd }: Props) {
+export default function NuevaSolicitud() {
   const navigate = useNavigate()
+  const { addSolicitud, categorias } = useAppStore()
   const [categoria, setCategoria] = useState('')
   const [monto, setMonto] = useState('')
   const [motivo, setMotivo] = useState('')
@@ -89,16 +85,16 @@ export default function NuevaSolicitud({ onAdd }: Props) {
     setSending(true)
     try {
       await new Promise((resolve) => setTimeout(resolve, 900))
-      const solicitud: Solicitud = {
-        id: `sol-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      const result = addSolicitud({
         categoria,
         monto: parsedAmount,
         motivo: motivo.trim(),
         sustentoNombre: sustento.name,
-        estado: 'Pendiente',
-        fecha: new Date().toISOString(),
+      })
+      if (!result.ok) {
+        setSubmitError(result.error)
+        return
       }
-      onAdd(solicitud)
       setConfirmedAmount(parsedAmount)
     } catch {
       setSubmitError('No se pudo guardar la solicitud. Inténtalo nuevamente.')
@@ -128,7 +124,7 @@ export default function NuevaSolicitud({ onAdd }: Props) {
             onChange={(e) => { setCategoria(e.target.value); clearFieldError('categoria') }}
           >
             <option value="">Selecciona una categoría</option>
-            {CATEGORIAS.map((c) => <option key={c} value={c}>{c}</option>)}
+            {categorias.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
           {errors.categoria && <p className="error-msg" id="categoria-error" role="alert">{errors.categoria}</p>}
         </div>
